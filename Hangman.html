@@ -1,0 +1,519 @@
++<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Hangman Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Poppins:wght@600&display=swap" rel="stylesheet">
+    
+    <!-- Using Font Awesome for the hangman stand components -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    
+    <style>
+        /* General Styles */
+        body {
+            font-family: 'Roboto Mono', monospace;
+            background: linear-gradient(135deg, #2c3e50, #1a242f);
+            color: #ecf0f1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* Game Container */
+        #game-container {
+            background-color: #34495e;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            font-family: 'Poppins', sans-serif;
+            color: #f1c40f;
+            text-align: center;
+            font-size: 2.2rem;
+            margin-top: 0;
+            text-shadow: 0 0 5px rgba(241, 196, 15, 0.4);
+        }
+
+        /* Gallows/Hangman Visual Area */
+        #hangman-area {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 15px 0;
+            border-bottom: 2px solid #2c3e50;
+        }
+
+        /* CSS Hangman Drawing */
+        #gallows {
+            width: 150px;
+            height: 200px;
+            position: relative;
+            margin: 0 20px;
+        }
+
+        .gallows-part {
+            background-color: #bdc3c7;
+            position: absolute;
+        }
+
+        .gallows-base { width: 100%; height: 8px; bottom: 0; left: 0; border-radius: 4px; }
+        .gallows-post { width: 8px; height: 100%; bottom: 0; left: 10px; border-radius: 4px; }
+        .gallows-beam { width: 100px; height: 8px; top: 0; left: 10px; border-radius: 4px; }
+        .gallows-rope { width: 4px; height: 30px; background-color: #95a5a6; top: 8px; left: 100px; }
+
+        /* Hangman Body Parts */
+        .body-part {
+            background-color: #e74c3c; /* Red for visibility/danger */
+            position: absolute;
+            transition: opacity 0.3s;
+            opacity: 0; /* Hidden by default */
+        }
+        
+        .visible {
+            opacity: 1;
+        }
+
+        /* Head (Mistake 1) */
+        .head {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            top: 38px;
+            left: 85px;
+            border: 4px solid #e74c3c;
+            background-color: transparent;
+        }
+
+        /* Body (Mistake 2) */
+        .body {
+            width: 4px;
+            height: 50px;
+            top: 72px;
+            left: 101px;
+        }
+
+        /* Left Arm (Mistake 3) */
+        .l-arm {
+            width: 30px;
+            height: 4px;
+            top: 80px;
+            left: 71px;
+            transform: rotate(45deg);
+        }
+
+        /* Right Arm (Mistake 4) */
+        .r-arm {
+            width: 30px;
+            height: 4px;
+            top: 80px;
+            left: 103px;
+            transform: rotate(-45deg);
+        }
+
+        /* Left Leg (Mistake 5) */
+        .l-leg {
+            width: 35px;
+            height: 4px;
+            top: 120px;
+            left: 71px;
+            transform: rotate(-55deg);
+            transform-origin: right;
+        }
+
+        /* Right Leg (Mistake 6) */
+        .r-leg {
+            width: 35px;
+            height: 4px;
+            top: 120px;
+            left: 99px;
+            transform: rotate(55deg);
+            transform-origin: left;
+        }
+        
+        /* Word and Feedback */
+        #word-display {
+            font-size: 2.5rem;
+            letter-spacing: 10px;
+            word-spacing: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 700;
+            color: #ecf0f1;
+        }
+        
+        /* New style for the Hint Display */
+        #hint-display {
+            margin: 15px 0;
+            padding: 10px;
+            background-color: #2c3e50;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #bdc3c7;
+            text-align: center;
+            min-height: 40px;
+            font-style: italic;
+        }
+
+        #feedback-message {
+            min-height: 40px;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #f1c40f;
+        }
+        
+        #guessed-letters-display {
+            text-align: center;
+            font-size: 1.1rem;
+            color: #95a5a6;
+            margin-bottom: 20px;
+            min-height: 30px;
+        }
+
+        /* Keyboard Styles */
+        #keyboard {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .key {
+            padding: 10px 15px;
+            min-width: 40px;
+            border: none;
+            border-radius: 6px;
+            background-color: #2980b9;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 3px #2471a3;
+        }
+
+        .key:hover:not(:disabled) {
+            background-color: #3498db;
+        }
+
+        .key:active:not(:disabled) {
+            transform: translateY(1px);
+            box-shadow: 0 2px #2471a3;
+        }
+
+        .key:disabled {
+            background-color: #5d6d7e;
+            color: #bdc3c7;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Restart Button */
+        #restart-button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background-color: #27ae60;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 15px;
+            box-shadow: 0 4px #229954;
+            display: none;
+            width: 100%;
+            max-width: 250px;
+            align-self: center;
+        }
+
+        #restart-button:hover {
+            background-color: #2ecc71;
+        }
+        
+        #restart-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px #229954;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            #game-container {
+                padding: 20px;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+            #word-display {
+                font-size: 2rem;
+                letter-spacing: 6px;
+            }
+            .key {
+                padding: 8px 10px;
+                min-width: 30px;
+                font-size: 0.9rem;
+            }
+            #hangman-area {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>Hangman</h1>
+
+        <div id="hangman-area">
+            <!-- Hangman Visual Element (CSS Drawing) -->
+            <div id="gallows">
+                <div class="gallows-part gallows-base"></div>
+                <div class="gallows-part gallows-post"></div>
+                <div class="gallows-part gallows-beam"></div>
+                <div class="gallows-part gallows-rope"></div>
+
+                <!-- Body Parts (Hidden by default, shown by adding 'visible' class) -->
+                <div class="body-part head" id="h1"></div>
+                <div class="body-part body" id="h2"></div>
+                <div class="body-part l-arm" id="h3"></div>
+                <div class="body-part r-arm" id="h4"></div>
+                <div class="body-part l-leg" id="h5"></div>
+                <div class="body-part r-leg" id="h6"></div>
+            </div>
+
+            <!-- Game Info -->
+            <div id="game-info">
+                <div id="word-display"></div>
+                <div id="hint-display"></div> <!-- NEW HINT DISPLAY -->
+                <div id="feedback-message"></div>
+                <div id="guessed-letters-display"></div>
+            </div>
+        </div>
+
+        <div id="keyboard">
+            <!-- JavaScript will populate the alphabet keys here -->
+        </div>
+
+        <button id="restart-button">Restart Game</button>
+    </div>
+
+    <script>
+        // --- GAME VARIABLES ---
+        const words = [
+            "JAVASCRIPT", "PYTHON", "HTML", "CSS", "ANGULAR", 
+            "REACT", "GIT", "GITHUB", "NODEJS", "FIREBASE",
+            "COMPUTER", "PROGRAMMING", "ALGORITHM", "DEBUGGING",
+            "VARIABLE", "FUNCTION", "SOFTWARE", "CLOUD", "SECURITY"
+        ];
+        
+        // Array containing hints, indexed to match the words array
+        const hints = [
+            "A high-level scripting language essential for web development.",
+            "A popular, versatile language known for its readability and use in data science.",
+            "The standard markup language for documents designed to be displayed in a web browser.",
+            "Used for describing the presentation of a document written in a markup language.",
+            "A powerful TypeScript-based web application framework developed by Google.",
+            "A JavaScript library for building user interfaces, developed by Facebook.",
+            "A distributed version control system.",
+            "A platform for hosting and collaborating on code using Git.",
+            "A JavaScript runtime environment that executes code outside a web browser.",
+            "Google's platform for developing mobile and web applications (Backend-as-a-Service).",
+            "An electronic device for storing and processing data.",
+            "The process of creating a set of instructions that tell a computer how to perform a task.",
+            "A set of rules or steps used to solve a problem or perform a calculation.",
+            "The process of identifying and removing errors from computer hardware or software.",
+            "A storage location identified by a memory address.",
+            "A block of organized, reusable code that performs a single, related action.",
+            "The programs and other operating information used by a computer.",
+            "Refers to computing services delivered over the Internet.",
+            "The state of being free from danger or threat."
+        ];
+        
+        let secretWord = '';
+        let secretHint = ''; // New variable to store the current hint
+        let guessedLetters = [];
+        let mistakes = 0;
+        const maxMistakes = 6;
+        let gameActive = true;
+
+        // --- DOM REFERENCES ---
+        const wordDisplay = document.getElementById('word-display');
+        const hintDisplay = document.getElementById('hint-display'); // NEW DOM REFERENCE
+        const feedbackMessage = document.getElementById('feedback-message');
+        const guessedLettersDisplay = document.getElementById('guessed-letters-display');
+        const keyboardDiv = document.getElementById('keyboard');
+        const restartButton = document.getElementById('restart-button');
+        const bodyParts = document.querySelectorAll('.body-part');
+
+        // --- CORE FUNCTIONS ---
+
+        /**
+         * Selects a new word and resets the game state.
+         */
+        function initGame() {
+            const randomIndex = Math.floor(Math.random() * words.length);
+
+            // Reset state
+            secretWord = words[randomIndex];
+            secretHint = hints[randomIndex]; // Select the corresponding hint
+            guessedLetters = [];
+            mistakes = 0;
+            gameActive = true;
+
+            // Reset UI
+            feedbackMessage.textContent = "Start guessing a letter!";
+            feedbackMessage.style.color = '#f1c40f';
+            restartButton.style.display = 'none';
+            
+            // Display the hint
+            hintDisplay.textContent = `Hint: ${secretHint}`; 
+
+            // Hide all body parts
+            bodyParts.forEach(part => part.classList.remove('visible'));
+            
+            createKeyboard();
+            updateDisplay();
+        }
+
+        /**
+         * Creates and renders the virtual keyboard buttons.
+         */
+        function createKeyboard() {
+            keyboardDiv.innerHTML = '';
+            for (let i = 65; i <= 90; i++) {
+                const letter = String.fromCharCode(i);
+                const keyButton = document.createElement('button');
+                keyButton.textContent = letter;
+                keyButton.classList.add('key');
+                keyButton.id = `key-${letter}`;
+                keyButton.onclick = () => handleGuess(letter);
+                keyboardDiv.appendChild(keyButton);
+            }
+        }
+
+        /**
+         * Updates the word display, guessed letters list, and checks for win/loss.
+         */
+        function updateDisplay() {
+            let displayWord = '';
+            let win = true;
+
+            for (const letter of secretWord) {
+                if (guessedLetters.includes(letter)) {
+                    displayWord += letter + ' ';
+                } else {
+                    displayWord += '_ ';
+                    win = false; // Still unguessed letters
+                }
+            }
+            wordDisplay.textContent = displayWord.trim();
+            guessedLettersDisplay.textContent = `Missed letters: ${guessedLetters.filter(l => !secretWord.includes(l)).join(', ')}`;
+
+            // Check for Win/Loss
+            if (win) {
+                endGame(true);
+            } else if (mistakes >= maxMistakes) {
+                endGame(false);
+            }
+        }
+
+        /**
+         * Processes the user's letter guess.
+         * @param {string} letter - The guessed letter (uppercase).
+         */
+        function handleGuess(letter) {
+            if (!gameActive || guessedLetters.includes(letter)) {
+                return;
+            }
+
+            guessedLetters.push(letter);
+            document.getElementById(`key-${letter}`).disabled = true;
+
+            if (secretWord.includes(letter)) {
+                feedbackMessage.textContent = `Correct! The letter '${letter}' is in the word.`;
+                feedbackMessage.style.color = '#2ecc71'; // Green for correct
+            } else {
+                mistakes++;
+                updateHangmanVisual();
+                
+                feedbackMessage.textContent = `Wrong guess! You have ${maxMistakes - mistakes} tries left.`;
+                feedbackMessage.style.color = '#e74c3c'; // Red for wrong
+            }
+
+            updateDisplay();
+        }
+
+        /**
+         * Updates the visible parts of the hangman figure based on mistakes.
+         */
+        function updateHangmanVisual() {
+            // mistakes is 1-indexed here, bodyParts is 0-indexed
+            if (mistakes > 0 && mistakes <= maxMistakes) {
+                bodyParts[mistakes - 1].classList.add('visible');
+            }
+        }
+
+        /**
+         * Ends the game and updates the final message.
+         * @param {boolean} win - True if the player won, false otherwise.
+         */
+        function endGame(win) {
+            gameActive = false;
+            
+            // Disable all keys
+            keyboardDiv.querySelectorAll('.key').forEach(key => key.disabled = true);
+            restartButton.style.display = 'block';
+
+            if (win) {
+                feedbackMessage.textContent = `🥳 YOU WIN! The word was ${secretWord}.`;
+                feedbackMessage.style.color = '#2ecc71';
+                wordDisplay.style.color = '#2ecc71';
+            } else {
+                feedbackMessage.textContent = `💀 GAME OVER! The word was ${secretWord}.`;
+                feedbackMessage.style.color = '#e74c3c';
+                wordDisplay.style.color = '#e74c3c';
+            }
+            
+            // Clear the hint display
+            hintDisplay.textContent = 'Game Over.';
+        }
+
+        // --- EVENT LISTENERS AND INITIALIZATION ---
+
+        // Handle physical keyboard input
+        document.addEventListener('keydown', (event) => {
+            if (!gameActive) return;
+            const letter = event.key.toUpperCase();
+            if (letter.length === 1 && letter >= 'A' && letter <= 'Z') {
+                const keyButton = document.getElementById(`key-${letter}`);
+                if (keyButton && !keyButton.disabled) {
+                    handleGuess(letter);
+                }
+            }
+        });
+
+        // Restart button listener
+        restartButton.addEventListener('click', initGame);
+
+        // Start the game when the window loads
+        window.onload = initGame;
+
+    </script>
+</body>
+</html>
